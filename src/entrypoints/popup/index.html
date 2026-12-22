@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusFeed</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div class="brand">
+          <span class="dot" id="status-dot" aria-hidden="true"></span>
+          <div>
+            <h1>FocusFeed</h1>
+            <p class="subtitle" id="status-text">100% local · Active</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="kill-switch"
+          class="pill-btn"
+          aria-pressed="false"
+        >
+          Pause
+        </button>
+      </header>
+
+      <section class="section" aria-labelledby="profile-heading">
+        <div class="section-row">
+          <h2 id="profile-heading">Profile</h2>
+          <span class="badge" id="inherits-badge" hidden></span>
+        </div>
+        <div class="segmented" id="profile-list" role="radiogroup" aria-label="Active profile"></div>
+      </section>
+
+      <section class="section" aria-labelledby="preset-heading">
+        <h2 id="preset-heading">Mode preset</h2>
+        <select id="preset-select" class="select" aria-label="Mode preset">
+          <option value="messages_only">Messages only</option>
+          <option value="following_stories">Following &amp; Stories</option>
+          <option value="focus_feed">Focus feed</option>
+          <option value="smart_filter">Custom / Smart</option>
+        </select>
+        <p class="hint" id="preset-desc"></p>
+      </section>
+
+      <section class="section" aria-labelledby="toggles-heading">
+        <h2 id="toggles-heading">Hide distractions</h2>
+        <div class="toggles" id="toggles-list"></div>
+      </section>
+
+      <footer class="footer">
+        <span id="hidden-counter">0 hidden today</span>
+        <button type="button" id="reset-btn" class="link-btn">Reset</button>
+      </footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

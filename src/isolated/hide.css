@@ -1,0 +1,48 @@
+/* FocusFeed Phase 1 — Zero-latency CSS layer (document_start)
+ * Strictly uses stable structural/href anchors — never obfuscated class names
+ * and never English-only text selectors.
+ */
+
+/* Always honor the kill switch cleanly */
+html[data-ff-disabled="true"] [data-ff-hidden],
+html[data-ff-disabled="true"] [data-ff-dm-reel-masked] {
+  display: revert !important;
+  filter: none !important;
+}
+
+/* Soft-hidden items tagged by the DOM fallback */
+html:not([data-ff-disabled="true"]) [data-ff-hidden="true"] {
+  display: none !important;
+}
+
+/* Hide Reels navigation links & profile Reels tab */
+html:not([data-ff-disabled="true"])[data-ff-hide-reels="true"] a[href="/reels/"],
+html:not([data-ff-disabled="true"])[data-ff-hide-reels="true"] a[href^="/reels/"],
+html:not([data-ff-disabled="true"])[data-ff-hide-reels="true"] [role="tablist"] a[href$="/reels/"] {
+  display: none !important;
+}
+
+/* Hide Explore navigation links */
+html:not([data-ff-disabled="true"])[data-ff-hide-explore="true"] a[href="/explore/"],
+html:not([data-ff-disabled="true"])[data-ff-hide-explore="true"] a[href^="/explore/"] {
+  display: none !important;
+}
+
+/* Mask shared Reel preview cards inside DMs without disrupting chat messages */
+html:not([data-ff-disabled="true"])[data-ff-hide-dm-reels="true"] [data-ff-dm-reel-masked="true"] {
+  position: relative !important;
+  opacity: 0.25 !important;
+  filter: blur(8px) !important;
+  transition: filter 150ms ease, opacity 150ms ease;
+}
+
+html:not([data-ff-disabled="true"])[data-ff-hide-dm-reels="true"] [data-ff-dm-reel-masked="true"]:hover,
+html:not([data-ff-disabled="true"])[data-ff-hide-dm-reels="true"] [data-ff-dm-reel-masked="true"]:focus-visible {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Messages-only mode: softly hide home feed articles outside /direct/ */
+html:not([data-ff-disabled="true"])[data-ff-mode="messages_only"] main article[data-ff-hidden="true"] {
+  display: none !important;
+}
