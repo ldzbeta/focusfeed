@@ -10,6 +10,7 @@ A local-first browser extension plan and architecture for giving Instagram Web g
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | Master architecture, technical design, AI pipeline, UX controls, privacy boundaries, risks, and phased roadmap |
 | [`docs/RESEARCH.md`](docs/RESEARCH.md) | Literature review & engineering synthesis (2024–2026 papers, open-source references, browser ML runtimes, HCI findings) |
+| [`docs/PITFALLS_AND_GAPS.md`](docs/PITFALLS_AND_GAPS.md) | Real-world failure modes from existing extensions, what they lack, and our concrete fixes |
 | [`docs/TESTING_AND_EVAL.md`](docs/TESTING_AND_EVAL.md) | Testing pyramid, AI evaluation & calibration harness, Playwright MV3 strategy, performance budgets, and improvement levers |
 | [`docs/instagram-shapes.md`](docs/instagram-shapes.md) | Living Phase 0 reverse-engineering template for Instagram Web network/bootstrap JSON shapes |
 | [`docs/original-plan.md`](docs/original-plan.md) | Original draft plan preserved for traceability |

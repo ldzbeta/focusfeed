@@ -2,7 +2,7 @@
 
 > **Goal:** A local-first browser extension that brings FilterTube-level control to Instagram Web — block creators, filter keywords/hashtags, hide Reels/Explore/suggested/sponsored content, whitelist-only feeds, profiles, and optional on-device semantic filtering — with minimal latency and zero account-risking automation.
 
-This document upgrades the original draft ([`original-plan.md`](original-plan.md)) using findings from 2024–2026 peer-reviewed/arXiv papers, production MV3 extension engineering write-ups, and current browser AI runtime constraints. See [`RESEARCH.md`](RESEARCH.md) for sources and [`TESTING_AND_EVAL.md`](TESTING_AND_EVAL.md) for the full verification and improvement roadmap.
+This document upgrades the original draft ([`original-plan.md`](original-plan.md)) using findings from 2024–2026 peer-reviewed/arXiv papers, production MV3 extension engineering write-ups, and current browser AI runtime constraints. See [`RESEARCH.md`](RESEARCH.md) for sources, [`PITFALLS_AND_GAPS.md`](PITFALLS_AND_GAPS.md) for real-world failure modes found in existing tools, and [`TESTING_AND_EVAL.md`](TESTING_AND_EVAL.md) for the full verification and improvement roadmap.
 
 ---
 
@@ -63,12 +63,13 @@ This document upgrades the original draft ([`original-plan.md`](original-plan.md
 │  │ engine.ts        pure walk → shape detect → normalize → Tier 0 rules    │  │
 │  │                  → cache lookup / timeout-bounded AI score check        │  │
 │  └──────────────────┬──────────────────────────────────▲───────────────────┘  │
-│                     │ window.postMessage               │ compiled rules +     │
-│                     │ (idMap, stats, unknown shapes,   │ score cache deltas   │
+│                     │ CustomEvent (JSON string,        │ compiled rules +     │
+│                     │ randomized per-page event name)  │ score cache deltas   │
+│                     │ (idMap, stats, unknown shapes,   │                      │
 │                     │  undecided items for AI)         │                      │
 │  ISOLATED WORLD ▼                                      │                      │
 │  ┌─────────────────────────────────────────────────────┴───────────────────┐  │
-│  │ bridge.ts        registers listener at document_start; relays messages  │  │
+│  │ bridge.ts        listens at document_start + pageshow (bfcache sync)    │  │
 │  │ dom-fallback.ts  debounced MutationObserver (stable anchors only)       │  │
 │  │ ui-inject.ts     Shadow DOM quick-block, undo toast, "Why hidden?"      │  │
 │  │ hide.css         instant zero-latency CSS hide for fixed chrome/links   │  │
@@ -116,8 +117,12 @@ This document upgrades the original draft ([`original-plan.md`](original-plan.md
 
 ### 4.2 Interceptor Pattern (`MAIN` world)
 - Maintain a **cheap URL allowlist** (`/graphql/query`, `/api/v1/`) so static assets and telemetry pass through untouched.
-- Clone the response (`res.clone().json()`), rewrite, and return a new `Response` preserving status, statusText, and safe headers (beware `content-encoding` / `content-length` mismatches when constructing a new `Response` from stringified JSON — strip those headers so Chromium decodes cleanly).
+- Read the cloned body **exactly once** via `const raw = await res.clone().text()` and then `JSON.parse(raw)` — never call `res.json()` followed by `res.text()`, because `ReadableStream` is single-use and errors would silently lose diagnostic payloads.
+- Inspect GraphQL payloads for `json.errors && !json.data` (GraphQL returns HTTP `200` on rate limits and partial errors) and **fail open immediately** when present.
+- Return a new `Response` preserving status and safe headers, stripping `content-encoding` / `content-length` so Chromium decodes cleanly.
 - Wrap `XMLHttpRequest.prototype.open` and `send`, overriding `responseText` and `response` getters when `responseType` is `""`, `"text"`, or `"json"`.
+- **Hard boundary:** `src/main-world/` must never reference `chrome.*` / `browser.*` APIs (not available in `world: "MAIN"`).
+- **Never hook `<video>` playback prototypes** so native media controls and normal video pause/resume remain untouched.
 - **Fail open everywhere:** any parse/processing exception returns the original response untouched.
 
 ### 4.3 Schema-Resilient Engine (`src/engine/`)
@@ -150,11 +155,16 @@ Pure TypeScript functions (`JSON in → { json, decisions, discoveredIds, stats 
 
 ### 4.4 Versioned Storage Schema
 ```ts
+export type ModePreset = "messages_only" | "following_stories" | "focus_feed" | "smart_filter";
+
 export interface Profile {
   id: string;
   name: string;
+  extendsProfileId?: string;        // inherit base rules cleanly (avoid duplicating rules)
+  modePreset: ModePreset;
   hide: {
     reels: boolean;
+    dmReels: boolean;               // mask shared Reel previews inside DMs without breaking chat
     explore: boolean;
     suggested: boolean;
     sponsored: boolean;

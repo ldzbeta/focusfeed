@@ -36,7 +36,9 @@ Keep `src/engine/` completely free of browser APIs (`window`, `chrome`, `documen
 | **Structure preservation** | Splicing items preserves pagination metadata (`page_info.has_next_page`, `end_cursor`) and never corrupts sibling keys |
 | **Cycle & depth safety** | Deeply nested or circular objects terminate cleanly without stack overflow |
 | **Unknown-shape fuzzing** | Mutating/renaming keys yields zero throws and increments `unknownShapes` canary counter |
-| **Fail-open contract** | Malformed JSON / unexpected `null` / huge arrays return the original input unchanged |
+| **Fail-open contract** | Malformed JSON / unexpected `null` / huge arrays / GraphQL HTTP `200` with `errors` (no `data`) return the original input unchanged |
+| **Single-read body safety** | Verify interceptor reads `res.clone().text()` **exactly once** so raw text remains available on parse failure without `ReadableStream` exhaustion |
+| **Locale independence** | Non-English caption/label fixtures still detect `is_ad`, `product_type`, `suggested`, and `following` identically |
 
 ---
 
@@ -93,14 +95,16 @@ Use Playwright's Chromium persistent context with the built extension loaded (`-
    - Never hit live Instagram in CI. Mock `/graphql/query` and `/api/v1/` responses using sanitized JSON fixtures from `fixtures/`.
 2. **Core E2E scenarios:**
    - **Zero-flash initial load:** Verify embedded `<script type="application/json">` items are filtered before first render.
-   - **Early `postMessage` race:** Assert `bridge.ts` captures messages from the very first intercepted `fetch`.
+   - **Early `CustomEvent` race & `bfcache`:** Assert `bridge.ts` captures messages from the very first intercepted `fetch`, and re-syncs rules cleanly on `pageshow` (`event.persisted`).
    - **Response header integrity:** Confirm rewritten `Response` works even when upstream uses `gzip`/`br` or sets `content-length`.
    - **Emptied page pagination:** Return a page where 100% of items are blocked; verify UI does not crash, freeze, or infinite-loop.
-   - **Fail-open resilience:** Return malformed JSON and HTTP 500; verify Instagram UI receives original response cleanly.
+   - **Fail-open resilience:** Return malformed JSON, HTTP 500, and GraphQL HTTP `200` with `errors`; verify Instagram UI receives original response cleanly.
+   - **Normal `<video>` player non-interference:** Ensure pausing/resuming a non-Reel video still works cleanly when Reels hiding is enabled.
+   - **DM Reel-leak & Messages-Only mode:** Confirm shared Reel previews inside DMs are masked/collapsed while normal chat messages remain intact.
    - **Multi-tab storage consistency:** Update blocklist in Tab A and trigger quick-block in Tab B; confirm single-writer SW merges both with zero lost updates.
-   - **Offscreen document lifecycle:** Simulate closing/disconnecting the offscreen doc mid-scroll; verify `ensureOffscreen()` recovers cleanly and Tier 0 rules never stop working.
-   - **Zero-CDN CSP audit:** Fail the test if the offscreen document initiates **any** outbound network request outside allowed model download opt-in (catches hidden ONNX Runtime CDN `.mjs` imports).
-   - **Popup & Options UI:** Toggle switches, switch profiles, verify export/import round-trips identically.
+   - **Offscreen document lifecycle & CPU-only fallback:** Simulate closing/disconnecting the offscreen doc or hitting the latency budget timeout; verify `ensureOffscreen()` recovers cleanly and Tier 0 rules keep running silently with zero error popups.
+   - **Zero-CDN CSP & secret-leak audit:** Fail the test if (a) the offscreen document initiates **any** outbound network request outside opt-in model download, or (b) synthetic hidden-input sentinel strings (`HIDDEN-SENTINEL-123`) ever appear in messages sent to storage/AI.
+   - **Popup & Options UI (desktop + narrow mobile viewport):** Toggle switches, verify touch/Pointer Events, switch profiles (including `extendsProfileId` inheritance), and verify export/import round-trips identically.
 
 ---
 
