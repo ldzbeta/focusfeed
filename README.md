@@ -1,0 +1,52 @@
+# FocusFeed
+
+A local-first browser extension plan and architecture for giving Instagram Web granular, user-controlled feed filtering — inspired by [FilterTube](https://github.com/varshneydevansh/FilterTube) and grounded in recent systems, ML, and HCI research.
+
+> **Non-affiliation notice:** FocusFeed is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Instagram or Meta Platforms, Inc.
+
+## What this repo contains
+
+| File | Purpose |
+|---|---|
+| [`docs/PLAN.md`](docs/PLAN.md) | Master architecture, technical design, AI pipeline, UX controls, privacy boundaries, risks, and phased roadmap |
+| [`docs/RESEARCH.md`](docs/RESEARCH.md) | Literature review & engineering synthesis (2024–2026 papers, open-source references, browser ML runtimes, HCI findings) |
+| [`docs/TESTING_AND_EVAL.md`](docs/TESTING_AND_EVAL.md) | Testing pyramid, AI evaluation & calibration harness, Playwright MV3 strategy, performance budgets, and improvement levers |
+| [`docs/instagram-shapes.md`](docs/instagram-shapes.md) | Living Phase 0 reverse-engineering template for Instagram Web network/bootstrap JSON shapes |
+| [`docs/original-plan.md`](docs/original-plan.md) | Original draft plan preserved for traceability |
+| [`fixtures/`](fixtures/README.md) | Sanitization policy and synthetic feed fixtures for pure-engine unit tests |
+
+## Core principles
+
+1. **Filter data, not pixels.** Intercept `fetch` and `XMLHttpRequest` in the page's `MAIN` world (plus embedded `<script type="application/json">` bootstrap data) and rewrite JSON responses before React renders them. Keep CSS/DOM hiding as a lightweight fallback layer.
+2. **Fail open, zero extra API calls.** Never make unrequested calls to Instagram endpoints, never automate clicks, and always return the original response on any error.
+3. **Stable numeric IDs over mutable usernames.** Build a cached `username → pk` map passively from intercepted responses.
+4. **Local-first by default.** Rules run in microseconds; optional semantic filtering runs inside a Chrome MV3 offscreen document using quantized ONNX models via Transformers.js (WebGPU with single-threaded WASM fallback). Cloud LLMs are strictly opt-in (BYO key).
+5. **Measure before optimizing.** Use pure-function fixture tests, offline precision/recall calibration biased against false positives, and Playwright MV3 E2E tests with mocked network fixtures.
+
+## Status
+
+Currently in **Phase 0 (Recon & Design)**. The repository provides the hardened plan, research synthesis, testing/evaluation blueprint, and scaffolded directory layout ready for implementation.
+
+## Planned layout
+
+```text
+focusfeed/
+├─ docs/                 PLAN.md, RESEARCH.md, TESTING_AND_EVAL.md, instagram-shapes.md
+├─ fixtures/             Sanitized/synthetic JSON samples for unit & eval tests
+├─ src/
+│  ├─ main-world/        fetch/XHR interceptor, embedded JSON bootstrap scanner
+│  ├─ engine/            Pure JSON walker, shape detector, normalizer, rule evaluator
+│  ├─ isolated/          postMessage bridge, MutationObserver fallback, Shadow DOM UI
+│  ├─ background/        Stateless-tolerant MV3 service worker (single storage writer, router)
+│  ├─ offscreen/         Dedicated model runtime (Transformers.js + ONNX Runtime Web)
+│  ├─ ui/                Popup & Options UI (profiles, lists, Hidden-by-AI tray, debug panel)
+│  └─ shared/            Typed messages, versioned schema, migrations
+└─ tests/
+   ├─ unit/              Vitest tests for pure engine & text normalization
+   ├─ eval/              Offline AI benchmark, PR-curve calibration, ablation harness
+   └─ e2e/               Playwright MV3 extension tests with route.fulfill / HAR replay
+```
+
+## License
+
+MIT License — see [`LICENSE`](LICENSE).

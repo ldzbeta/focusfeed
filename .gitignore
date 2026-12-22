@@ -1,0 +1,26 @@
+# Dependencies & build outputs
+node_modules/
+.output/
+.wxt/
+dist/
+coverage/
+
+# Local ML weights & caches (never commit large binaries)
+public/ort/*.wasm
+*.onnx
+models/
+
+# Private / real-account data (keep out of git!)
+tests/eval/local-data/
+fixtures/local/
+*.har
+
+# Playwright artifacts
+test-results/
+playwright-report/
+
+# Environment & editor
+.env
+.env.*
+.DS_Store
+*.log

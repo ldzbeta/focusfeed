@@ -1,0 +1,91 @@
+{
+  "data": {
+    "xdt_api__v1__feed__timeline__connection": {
+      "edges": [
+        {
+          "node": {
+            "media": {
+              "pk": "1000000001",
+              "code": "SYNTH_POST_1",
+              "product_type": "feed",
+              "media_type": 1,
+              "user": {
+                "pk": "20001",
+                "username": "dev_notes_demo",
+                "friendship_status": { "following": true }
+              },
+              "caption": {
+                "text": "Clean TypeScript architecture tips for browser extensions #WebDev #TypeScript"
+              },
+              "accessibility_caption": "Code editor showing a pure JSON filter function"
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "1000000002",
+              "code": "SYNTH_REEL_1",
+              "product_type": "clips",
+              "media_type": 2,
+              "user": {
+                "pk": "20002",
+                "username": "trending_reels_demo",
+                "friendship_status": { "following": false }
+              },
+              "caption": {
+                "text": "WAIT FOR IT!! Massive giveaway — tag 3 friends to win #Giveaway #Viral"
+              },
+              "clips_metadata": {
+                "audio_info": { "title": "Original Audio - Demo" }
+              }
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "1000000003",
+              "code": "SYNTH_AD_1",
+              "is_ad": true,
+              "ad_id": "999001",
+              "product_type": "feed",
+              "media_type": 1,
+              "user": {
+                "pk": "20003",
+                "username": "sponsored_brand_demo",
+                "friendship_status": { "following": false }
+              },
+              "caption": {
+                "text": "50% off flash sale today only! Link in bio."
+              }
+            }
+          }
+        },
+        {
+          "node": {
+            "media": {
+              "pk": "1000000004",
+              "code": "SYNTH_NEG_1",
+              "product_type": "feed",
+              "media_type": 1,
+              "user": {
+                "pk": "20004",
+                "username": "craft_wood_demo",
+                "friendship_status": { "following": true }
+              },
+              "caption": {
+                "text": "Hand-restoring an old cricket bat in the workshop #Woodworking #CricketBat"
+              },
+              "accessibility_caption": "Wooden cricket bat clamped on a workbench"
+            }
+          }
+        }
+      ],
+      "page_info": {
+        "has_next_page": true,
+        "end_cursor": "SYNTH_CURSOR_PAGE_2"
+      }
+    }
+  }
+}
