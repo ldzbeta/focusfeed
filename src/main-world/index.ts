@@ -13,7 +13,6 @@ import {
   type IsolatedToMainMessage,
   type MainRulesSnapshot,
   type MainToIsolatedMessage,
-  type ProbeSource,
 } from '../shared/channel';
 import { installBootstrapScanner } from './bootstrap';
 import {
@@ -31,13 +30,14 @@ export interface MainWorldHandle {
 function toBridgeReport(observation: ResponseObservation): MainToIsolatedMessage {
   return {
     kind: 'ff:response',
-    source: observation.source as ProbeSource,
+    source: observation.source,
     endpoint: observation.endpoint,
     status: observation.status,
-    items: observation.result.items,
-    idPairs: observation.result.idPairs,
-    stats: observation.result.stats,
+    items: observation.items,
+    idPairs: observation.idPairs,
+    stats: observation.stats,
     latencyMs: observation.latencyMs,
+    rewritten: observation.rewritten,
   };
 }
 
@@ -73,7 +73,7 @@ export function initMainWorld(win: Window = window): MainWorldHandle {
     if ((event as PageTransitionEvent).persisted) announceReady();
   });
 
-  const stopInterceptor = installInterceptor(win, emit);
+  const stopInterceptor = installInterceptor(win, emit, { getRules: () => rules });
   const stopBootstrap = installBootstrapScanner(win.document, emit);
 
   return {

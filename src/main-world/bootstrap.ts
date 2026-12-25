@@ -48,8 +48,18 @@ export function inspectBootstrapText(text: string): ResponseObservation | null {
     source: 'bootstrap',
     endpoint: BOOTSTRAP_ENDPOINT,
     status: null,
-    result,
+    items: result.items,
+    idPairs: result.idPairs,
+    stats: {
+      itemsSeen: result.stats.itemsSeen,
+      itemsHidden: 0,
+      itemsKept: result.stats.itemsSeen,
+      unknownShapes: result.stats.unknownShapes,
+      nodesVisited: result.stats.nodesVisited,
+      pagesEmptied: 0,
+    },
     latencyMs,
+    rewritten: false,
   };
 }
 
