@@ -15,6 +15,15 @@ export interface HideFlags {
   stories: boolean;
 }
 
+export type KeywordMode = 'contains' | 'word' | 'regex';
+export type KeywordScope = 'caption' | 'hashtag' | 'alt' | 'comment';
+
+export interface KeywordRule {
+  text: string;
+  mode: KeywordMode;
+  scope: KeywordScope[];
+}
+
 export interface Profile {
   id: string;
   name: string;
@@ -25,6 +34,7 @@ export interface Profile {
   followingOnly: boolean;
   /** Local-only user controls prepared for Phase 4. */
   blockedUsers: { id?: string; username: string }[];
+  keywords: KeywordRule[];
   whitelist: { enabled: boolean; users: { id?: string; username: string }[] };
 }
 
@@ -112,6 +122,7 @@ export function createDefaultStore(now: Date = new Date()): StoreV1 {
     hide: { ...MODE_PRESET_FLAGS.focus_feed.hide },
     followingOnly: MODE_PRESET_FLAGS.focus_feed.followingOnly,
     blockedUsers: [],
+    keywords: [],
     whitelist: { enabled: false, users: [] },
   };
 
@@ -123,6 +134,7 @@ export function createDefaultStore(now: Date = new Date()): StoreV1 {
     hide: { ...MODE_PRESET_FLAGS.messages_only.hide },
     followingOnly: true,
     blockedUsers: [],
+    keywords: [],
     whitelist: { enabled: false, users: [] },
   };
 
@@ -169,6 +181,7 @@ export function resolveEffectiveProfile(
   const mergedHide: HideFlags = { ...base.hide };
   const blockedMap = new Map<string, { id?: string; username: string }>();
   const whitelistMap = new Map<string, { id?: string; username: string }>();
+  const keywordMap = new Map<string, KeywordRule>();
 
   let followingOnly = base.followingOnly;
   let whitelistEnabled = base.whitelist.enabled;
@@ -183,6 +196,10 @@ export function resolveEffectiveProfile(
     for (const u of p.whitelist.users) {
       whitelistMap.set((u.id ?? u.username).toLowerCase(), u);
     }
+    for (const rule of Array.isArray(p.keywords) ? p.keywords : []) {
+      const key = `${rule.mode}\u0000${rule.text}\u0000${[...rule.scope].sort().join(',')}`;
+      if (!keywordMap.has(key)) keywordMap.set(key, { ...rule, scope: [...rule.scope] });
+    }
   }
 
   const leaf = ordered[ordered.length - 1]!;
@@ -194,6 +211,7 @@ export function resolveEffectiveProfile(
     hide: mergedHide,
     followingOnly,
     blockedUsers: Array.from(blockedMap.values()),
+    keywords: Array.from(keywordMap.values()),
     whitelist: {
       enabled: whitelistEnabled,
       users: Array.from(whitelistMap.values()),

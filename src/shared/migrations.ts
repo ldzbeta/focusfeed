@@ -4,6 +4,9 @@ import {
   SCHEMA_VERSION,
   todayKey,
   type HideFlags,
+  type KeywordMode,
+  type KeywordRule,
+  type KeywordScope,
   type ModePreset,
   type Profile,
   type StoreV1,
@@ -27,6 +30,36 @@ function sanitizeHideFlags(raw: unknown, fallback: HideFlags): HideFlags {
 
 function isModePreset(value: unknown): value is ModePreset {
   return typeof value === 'string' && value in MODE_PRESET_FLAGS;
+}
+
+const KEYWORD_MODES: readonly KeywordMode[] = ['contains', 'word', 'regex'];
+const KEYWORD_SCOPES: readonly KeywordScope[] = ['caption', 'hashtag', 'alt', 'comment'];
+
+function sanitizeKeywords(raw: unknown, fallback: KeywordRule[]): KeywordRule[] {
+  if (!Array.isArray(raw)) return fallback.map((rule) => ({ ...rule, scope: [...rule.scope] }));
+  const out: KeywordRule[] = [];
+  for (const entry of raw) {
+    if (!isRecord(entry)) continue;
+    const text = typeof entry.text === 'string' ? entry.text.trim() : '';
+    if (!text) continue;
+    const mode =
+      typeof entry.mode === 'string' && (KEYWORD_MODES as readonly string[]).includes(entry.mode)
+        ? (entry.mode as KeywordMode)
+        : 'contains';
+    const scope = Array.isArray(entry.scope)
+      ? Array.from(
+          new Set(
+            entry.scope.filter(
+              (value): value is KeywordScope =>
+                typeof value === 'string' &&
+                (KEYWORD_SCOPES as readonly string[]).includes(value),
+            ),
+          ),
+        )
+      : [];
+    out.push({ text, mode, scope });
+  }
+  return out;
 }
 
 function sanitizeProfile(raw: unknown, fallback: Profile): Profile {
@@ -55,6 +88,7 @@ function sanitizeProfile(raw: unknown, fallback: Profile): Profile {
           }))
           .filter((u) => u.username.length > 0)
       : [...fallback.blockedUsers],
+    keywords: sanitizeKeywords(raw.keywords, fallback.keywords),
     whitelist: isRecord(raw.whitelist)
       ? {
           enabled:

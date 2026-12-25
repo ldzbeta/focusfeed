@@ -32,14 +32,20 @@ export function createRulesSnapshot(state: StateSnapshot): MainRulesSnapshot {
       enabled: profile.whitelist.enabled,
       users: profile.whitelist.users.map((user) => ({ ...user })),
     },
+    keywords: (Array.isArray(profile.keywords) ? profile.keywords : []).map((rule) => ({
+      ...rule,
+      scope: [...rule.scope],
+    })),
+    idMap: { ...state.store.idMap },
     updatedAt: Date.now(),
   };
 }
 
 function logReport(message: Extract<MainToIsolatedMessage, { kind: 'ff:response' }>): void {
   const unknownNote = message.stats.unknownShapes > 0 ? ' (unknown shape)' : '';
+  const hiddenNote = message.rewritten ? ` · hid ${message.stats.itemsHidden}` : '';
   console.debug(
-    `[FocusFeed] ${message.source} ${message.endpoint} → ${message.items.length} item(s)${unknownNote} in ${message.latencyMs.toFixed(1)} ms`,
+    `[FocusFeed] ${message.source} ${message.endpoint} → ${message.items.length} item(s)${hiddenNote}${unknownNote} in ${message.latencyMs.toFixed(1)} ms`,
     {
       items: message.items,
       idPairs: message.idPairs,

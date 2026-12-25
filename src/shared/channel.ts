@@ -9,8 +9,9 @@
  * - This module must not reference `chrome.*` / `browser.*` (it is imported
  *   by the MAIN-world script).
  */
-import type { HideFlags, ModePreset, Profile } from './schema';
-import type { IdPair, ProbeItem, ScanStats } from '../engine/probe';
+import type { HideFlags, KeywordRule, ModePreset, Profile } from './schema';
+import type { EngineStats } from '../engine/engine';
+import type { IdPair, ProbeItem } from '../engine/probe';
 
 export const CHANNEL_STORAGE_KEY = '__focusfeed_bridge_channel_v1';
 const CHANNEL_PREFIX = 'ff:bridge:';
@@ -81,6 +82,20 @@ export function channelEvents(channel: string): ChannelEvents {
 
 export type ProbeSource = 'fetch' | 'xhr' | 'bootstrap';
 
+/** One probe or engine decision item sent back to the ISOLATED world for logging. */
+export interface ReportItem {
+  itemId?: string;
+  pk?: string;
+  code?: string;
+  kind: ProbeItem['kind'];
+  author?: string;
+  authorId?: string;
+  hasCaption?: boolean;
+  action?: 'hide' | 'keep';
+  reason?: string;
+  keyword?: string;
+}
+
 export type MainToIsolatedMessage =
   | { kind: 'ff:main-ready'; href: string }
   | {
@@ -88,13 +103,14 @@ export type MainToIsolatedMessage =
       source: ProbeSource;
       endpoint: string;
       status: number | null;
-      items: ProbeItem[];
+      items: ReportItem[];
       idPairs: IdPair[];
-      stats: ScanStats;
+      stats: EngineStats;
       latencyMs: number;
+      rewritten: boolean;
     };
 
-/** Read-only rules snapshot pushed from ISOLATED to MAIN (no filtering yet in Phase 2). */
+/** Read-only rules snapshot pushed from ISOLATED to MAIN. */
 export interface MainRulesSnapshot {
   killSwitch: boolean;
   modePreset: ModePreset;
@@ -102,6 +118,9 @@ export interface MainRulesSnapshot {
   followingOnly: boolean;
   blockedUsers: Profile['blockedUsers'];
   whitelist: Profile['whitelist'];
+  keywords: KeywordRule[];
+  /** Passively learned lowercased username -> numeric pk map. */
+  idMap: Record<string, string>;
   updatedAt: number;
 }
 

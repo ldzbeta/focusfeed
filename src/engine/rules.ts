@@ -9,18 +9,17 @@
  * Whitelist entries, block entries, and AI all stay optional. Missing follow
  * information or an unknown shape biases to KEEP (precision over recall).
  */
-import type { HideFlags, Profile } from '../shared/schema';
+import type {
+  HideFlags,
+  KeywordMode,
+  KeywordRule,
+  KeywordScope,
+  Profile,
+} from '../shared/schema';
 import type { MediaItem, MediaKind } from './detect';
 import { normalizeText } from './normalize';
 
-export type KeywordMode = 'contains' | 'word' | 'regex';
-export type KeywordScope = 'caption' | 'hashtag' | 'alt' | 'comment';
-
-export interface KeywordRule {
-  text: string;
-  mode: KeywordMode;
-  scope: KeywordScope[];
-}
+export type { KeywordMode, KeywordRule, KeywordScope } from '../shared/schema';
 
 export interface EngineRules {
   killSwitch: boolean;
