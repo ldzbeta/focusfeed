@@ -1,35 +1,59 @@
-import { MODE_PRESET_FLAGS, type HideFlags, type ModePreset } from '../../shared/schema';
+import { MODE_PRESET_FLAGS, type ModePreset } from '../../shared/schema';
 import type { BackgroundMessage, BackgroundResponse, StateSnapshot } from '../../shared/messages';
+import { iconSvg } from '../../ui/icons';
+import { HIDE_FLAG_META as TOGGLE_META } from '../../ui/hide-meta';
 
-const TOGGLE_META: { key: keyof HideFlags; title: string; desc: string }[] = [
-  { key: 'reels', title: 'Reels', desc: 'Nav link, profile tab & inline cards' },
-  { key: 'dmReels', title: 'DM Reel previews', desc: 'Blur shared Reels in chats (hover to reveal)' },
-  { key: 'explore', title: 'Explore', desc: 'Hide nav link & redirect /explore/' },
-  { key: 'suggested', title: 'Suggested posts', desc: 'Full filtering arrives in Phase 3' },
-  { key: 'sponsored', title: 'Sponsored / ads', desc: 'Full filtering arrives in Phase 3' },
-  { key: 'stories', title: 'Stories tray', desc: 'Hide top Stories bar on home feed' },
-];
+const $ = <T extends HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`Missing popup element #${id}`);
+  return el as T;
+};
 
-const statusDot = document.getElementById('status-dot')!;
-const statusText = document.getElementById('status-text')!;
-const killSwitchBtn = document.getElementById('kill-switch') as HTMLButtonElement;
-const profileList = document.getElementById('profile-list')!;
-const inheritsBadge = document.getElementById('inherits-badge')!;
-const presetSelect = document.getElementById('preset-select') as HTMLSelectElement;
-const presetDesc = document.getElementById('preset-desc')!;
-const togglesList = document.getElementById('toggles-list')!;
-const hiddenCounter = document.getElementById('hidden-counter')!;
-const resetBtn = document.getElementById('reset-btn') as HTMLButtonElement;
+const statusDot = $('status-dot');
+const statusText = $('status-text');
+const killSwitchBtn = $<HTMLButtonElement>('kill-switch');
+const killIcon = $('kill-icon');
+const killLabel = $('kill-label');
+const profileList = $('profile-list');
+const inheritsBadge = $('inherits-badge');
+const followingBadge = $('following-badge');
+const presetSelect = $<HTMLSelectElement>('preset-select');
+const presetDesc = $('preset-desc');
+const togglesList = $('toggles-list');
+const toggleCount = $('toggle-count');
+const hiddenCounter = $('hidden-counter');
+const openOptionsBtn = $<HTMLButtonElement>('open-options');
+const resetBtn = $<HTMLButtonElement>('reset-btn');
+const toast = $('toast');
 
 let currentState: StateSnapshot | null = null;
+let resetArmed = false;
+let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showToast(message: string): void {
+  toast.textContent = message;
+  toast.hidden = false;
+}
+
+function hideToast(): void {
+  toast.hidden = true;
+  toast.textContent = '';
+}
 
 async function send(msg: BackgroundMessage): Promise<StateSnapshot | null> {
-  const res = (await browser.runtime.sendMessage(msg)) as BackgroundResponse | undefined;
-  if (res && res.ok) {
-    render(res.state);
-    return res.state;
+  try {
+    const res = (await browser.runtime.sendMessage(msg)) as BackgroundResponse | undefined;
+    if (res && res.ok) {
+      hideToast();
+      render(res.state);
+      return res.state;
+    }
+    showToast(res && !res.ok ? res.error : 'FocusFeed could not complete that action.');
+    return null;
+  } catch {
+    showToast('FocusFeed background worker is unavailable. Try reopening the popup.');
+    return null;
   }
-  return null;
 }
 
 function render(state: StateSnapshot): void {
@@ -38,8 +62,9 @@ function render(state: StateSnapshot): void {
   const paused = store.killSwitch;
 
   statusDot.classList.toggle('paused', paused);
-  statusText.textContent = paused ? 'Paused · All filtering off' : '100% local · Active';
-  killSwitchBtn.textContent = paused ? 'Resume' : 'Pause';
+  statusText.textContent = paused ? 'Paused · filtering off' : '100% local · Active';
+  killLabel.textContent = paused ? 'Resume' : 'Pause';
+  killIcon.innerHTML = iconSvg(paused ? 'play' : 'pause');
   killSwitchBtn.setAttribute('aria-pressed', String(paused));
 
   // Profiles segmented control
@@ -51,9 +76,20 @@ function render(state: StateSnapshot): void {
     btn.setAttribute('role', 'radio');
     const selected = profile.id === store.activeProfileId;
     btn.setAttribute('aria-checked', String(selected));
+    btn.tabIndex = selected ? 0 : -1;
     btn.textContent = profile.name;
+    btn.title = profile.name;
     btn.addEventListener('click', () => {
       void send({ type: 'FF_SET_ACTIVE_PROFILE', profileId: profile.id });
+    });
+    btn.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const buttons = Array.from(profileList.querySelectorAll<HTMLButtonElement>('.seg-btn'));
+      const index = buttons.indexOf(btn);
+      const next = buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length];
+      next?.focus();
+      next?.click();
     });
     profileList.appendChild(btn);
   }
@@ -67,17 +103,28 @@ function render(state: StateSnapshot): void {
     inheritsBadge.hidden = true;
   }
 
+  followingBadge.hidden = !effectiveProfile.followingOnly;
+
   // Mode preset
   presetSelect.value = effectiveProfile.modePreset;
   presetDesc.textContent = MODE_PRESET_FLAGS[effectiveProfile.modePreset].description;
 
   // Toggles
   togglesList.replaceChildren();
+  let enabledCount = 0;
   for (const item of TOGGLE_META) {
+    if (effectiveProfile.hide[item.key]) enabledCount += 1;
     const label = document.createElement('label');
     label.className = paused ? 'toggle-row disabled' : 'toggle-row';
 
-    const textWrap = document.createElement('div');
+    const main = document.createElement('span');
+    main.className = 'toggle-main';
+
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'toggle-icon';
+    iconWrap.innerHTML = iconSvg(item.icon);
+
+    const textWrap = document.createElement('span');
     textWrap.className = 'toggle-label';
 
     const title = document.createElement('span');
@@ -87,14 +134,17 @@ function render(state: StateSnapshot): void {
     const desc = document.createElement('span');
     desc.className = 'toggle-desc';
     desc.textContent = item.desc;
+    desc.title = item.desc;
 
     textWrap.append(title, desc);
+    main.append(iconWrap, textWrap);
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.className = 'switch';
     checkbox.checked = effectiveProfile.hide[item.key];
     checkbox.disabled = paused;
+    checkbox.setAttribute('aria-label', item.title);
     checkbox.addEventListener('change', () => {
       void send({
         type: 'FF_TOGGLE_FLAG',
@@ -103,12 +153,21 @@ function render(state: StateSnapshot): void {
       });
     });
 
-    label.append(textWrap, checkbox);
+    label.append(main, checkbox);
     togglesList.appendChild(label);
   }
+  toggleCount.textContent = `${enabledCount} of ${TOGGLE_META.length} on`;
 
   const count = store.stats.hiddenToday;
   hiddenCounter.textContent = `${count} hidden today`;
+}
+
+function disarmReset(): void {
+  resetArmed = false;
+  resetBtn.classList.remove('armed');
+  resetBtn.textContent = 'Reset';
+  if (resetTimer) clearTimeout(resetTimer);
+  resetTimer = undefined;
 }
 
 killSwitchBtn.addEventListener('click', () => {
@@ -126,8 +185,30 @@ presetSelect.addEventListener('change', () => {
   });
 });
 
+openOptionsBtn.addEventListener('click', () => {
+  void browser.runtime.openOptionsPage();
+});
+
 resetBtn.addEventListener('click', () => {
+  if (!resetArmed) {
+    resetArmed = true;
+    resetBtn.classList.add('armed');
+    resetBtn.textContent = 'Confirm reset';
+    resetTimer = setTimeout(disarmReset, 3500);
+    return;
+  }
+  disarmReset();
   void send({ type: 'FF_RESET_DEFAULTS' });
 });
+
+browser.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'local' && 'focusfeedStore' in changes) {
+    void send({ type: 'FF_GET_STATE' });
+  }
+});
+
+// Insert static decorative icons once.
+$('footer-icon').innerHTML = iconSvg('eyeOff');
+$('settings-icon').innerHTML = iconSvg('settings');
 
 void send({ type: 'FF_GET_STATE' });

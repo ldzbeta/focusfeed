@@ -97,7 +97,7 @@ export const MODE_PRESET_FLAGS: Record<
   },
   smart_filter: {
     label: 'Custom / Smart',
-    description: 'Customize every toggle independently (ready for Phase 4+ rules & AI topics).',
+    description: 'Tune every toggle independently, then fine-tune keywords and block lists in Settings.',
     followingOnly: false,
     hide: {
       reels: true,

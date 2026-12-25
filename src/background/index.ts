@@ -1,13 +1,26 @@
 import {
   createDefaultStore,
-  MODE_PRESET_FLAGS,
   resolveEffectiveProfile,
   todayKey,
-  type HideFlags,
-  type ModePreset,
   type StoreV1,
 } from '../shared/schema';
 import { migrateStore } from '../shared/migrations';
+import {
+  addBlockedUser,
+  addKeyword,
+  addProfile,
+  addWhitelistUser,
+  deleteProfile,
+  removeBlockedUser,
+  removeKeyword,
+  removeWhitelistUser,
+  renameProfile,
+  setFollowingOnly,
+  setHideFlag,
+  setProfileInheritance,
+  setProfilePreset,
+  setWhitelistEnabled,
+} from '../shared/store-ops';
 import type {
   BackgroundMessage,
   BackgroundResponse,
@@ -85,18 +98,6 @@ async function mutateStore(
   });
 }
 
-function updateProfileById(
-  store: StoreV1,
-  profileId: string | undefined,
-  updater: (profile: StoreV1['profiles'][number]) => StoreV1['profiles'][number],
-): StoreV1 {
-  const targetId = profileId ?? store.activeProfileId;
-  return {
-    ...store,
-    profiles: store.profiles.map((p) => (p.id === targetId ? updater(p) : p)),
-  };
-}
-
 async function handleMessage(msg: BackgroundMessage): Promise<BackgroundResponse> {
   switch (msg.type) {
     case 'FF_GET_STATE': {
@@ -111,27 +112,96 @@ async function handleMessage(msg: BackgroundMessage): Promise<BackgroundResponse
       return { ok: true, state };
     }
     case 'FF_SET_MODE_PRESET': {
-      const preset: ModePreset = msg.preset;
-      const presetConfig = MODE_PRESET_FLAGS[preset];
       const state = await mutateStore((store) =>
-        updateProfileById(store, msg.profileId, (p) => ({
-          ...p,
-          modePreset: preset,
-          followingOnly: presetConfig.followingOnly,
-          hide: { ...presetConfig.hide },
-        })),
+        setProfilePreset(store, msg.profileId, msg.preset),
       );
       return { ok: true, state };
     }
     case 'FF_TOGGLE_FLAG': {
-      const flag: keyof HideFlags = msg.flag;
       const state = await mutateStore((store) =>
-        updateProfileById(store, msg.profileId, (p) => ({
-          ...p,
-          modePreset: 'smart_filter',
-          hide: { ...p.hide, [flag]: msg.value },
-        })),
+        setHideFlag(store, msg.profileId, msg.flag, msg.value),
       );
+      return { ok: true, state };
+    }
+    case 'FF_SET_FOLLOWING_ONLY': {
+      const state = await mutateStore((store) =>
+        setFollowingOnly(store, msg.profileId, msg.value),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_ADD_PROFILE': {
+      const state = await mutateStore((store) => {
+        const before = new Set(store.profiles.map((p) => p.id));
+        const next = addProfile(store, {
+          name: msg.name,
+          ...(msg.extendsProfileId ? { extendsProfileId: msg.extendsProfileId } : {}),
+          ...(msg.preset ? { preset: msg.preset } : {}),
+        });
+        const created = next.profiles.find((p) => !before.has(p.id));
+        return created ? { ...next, activeProfileId: created.id } : next;
+      });
+      return { ok: true, state };
+    }
+    case 'FF_DELETE_PROFILE': {
+      const state = await mutateStore((store) => deleteProfile(store, msg.profileId));
+      return { ok: true, state };
+    }
+    case 'FF_RENAME_PROFILE': {
+      const state = await mutateStore((store) =>
+        renameProfile(store, msg.profileId, msg.name),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_SET_PROFILE_INHERITANCE': {
+      const state = await mutateStore((store) =>
+        setProfileInheritance(store, msg.profileId, msg.extendsProfileId),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_ADD_KEYWORD': {
+      const state = await mutateStore((store) =>
+        addKeyword(store, msg.profileId, msg.rule),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_REMOVE_KEYWORD': {
+      const state = await mutateStore((store) =>
+        removeKeyword(store, msg.profileId, msg.index),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_ADD_BLOCKED_USER': {
+      const state = await mutateStore((store) =>
+        addBlockedUser(store, msg.profileId, msg.username, msg.id),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_REMOVE_BLOCKED_USER': {
+      const state = await mutateStore((store) =>
+        removeBlockedUser(store, msg.profileId, msg.index),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_SET_WHITELIST_ENABLED': {
+      const state = await mutateStore((store) =>
+        setWhitelistEnabled(store, msg.profileId, msg.value),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_ADD_WHITELIST_USER': {
+      const state = await mutateStore((store) =>
+        addWhitelistUser(store, msg.profileId, msg.username, msg.id),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_REMOVE_WHITELIST_USER': {
+      const state = await mutateStore((store) =>
+        removeWhitelistUser(store, msg.profileId, msg.index),
+      );
+      return { ok: true, state };
+    }
+    case 'FF_IMPORT_STATE': {
+      const state = await mutateStore(() => migrateStore(msg.store));
       return { ok: true, state };
     }
     case 'FF_SET_KILL_SWITCH': {

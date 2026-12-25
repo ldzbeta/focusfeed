@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>FocusFeed Settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img src="/icon/48.png" alt="" width="36" height="36" class="brand-icon" />
+          <div>
+            <h1>FocusFeed</h1>
+            <p>Local-first focus controls for Instagram Web</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-chip" id="status-chip">
+            <span class="dot" id="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Loading…</span>
+          </span>
+          <button type="button" id="pause-btn" class="btn secondary">
+            <span class="btn-icon" data-icon="pause" aria-hidden="true"></span>
+            <span id="pause-label">Pause</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <nav class="nav" aria-label="Settings sections">
+            <a href="#overview" class="nav-link active">
+              <span data-icon="layers" aria-hidden="true"></span>Overview
+            </a>
+            <a href="#profiles" class="nav-link">
+              <span data-icon="user" aria-hidden="true"></span>Profiles
+            </a>
+            <a href="#filters" class="nav-link">
+              <span data-icon="filter" aria-hidden="true"></span>Filters &amp; lists
+            </a>
+            <a href="#data" class="nav-link">
+              <span data-icon="database" aria-hidden="true"></span>Data &amp; debug
+            </a>
+          </nav>
+          <div class="sidebar-card">
+            <span class="sidebar-icon" data-icon="shield" aria-hidden="true"></span>
+            <h3>100% local</h3>
+            <p>
+              Rules run inside your browser. No analytics, no telemetry, and zero extra
+              Instagram requests.
+            </p>
+          </div>
+          <div class="sidebar-foot">Schema v<span id="schema-version">1</span> · MV3</div>
+        </aside>
+
+        <main class="content">
+          <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+          <section id="overview" class="page-section">
+            <div class="hero">
+              <div>
+                <p class="eyebrow">Overview</p>
+                <h2>Focus, without the noise.</h2>
+                <p class="hero-copy">
+                  Hide Reels, Explore, Suggested, and Sponsored content before it renders.
+                  Everything is configurable per profile and stays on this device.
+                </p>
+              </div>
+              <img src="/icon/128.png" alt="" width="84" height="84" class="hero-icon" />
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">Active profile</span>
+                <strong id="stat-profile">—</strong>
+                <span class="stat-sub" id="stat-profile-sub">—</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Hidden today</span>
+                <strong id="stat-hidden">0</strong>
+                <span class="stat-sub">Local daily counter</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Filter rules</span>
+                <strong id="stat-rules">0</strong>
+                <span class="stat-sub" id="stat-rules-sub">Keywords &amp; blocked accounts</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Learned IDs</span>
+                <strong id="stat-idmap">0</strong>
+                <span class="stat-sub">Passive username → pk map</span>
+              </div>
+            </div>
+
+            <div class="card overview-card">
+              <div class="card-head">
+                <div>
+                  <h3>Active profile</h3>
+                  <p id="overview-profile-name" class="muted">—</p>
+                </div>
+                <span class="badge" id="overview-inherits" hidden></span>
+              </div>
+              <p id="overview-preset-desc" class="muted"></p>
+              <div class="chip-row" id="overview-flags"></div>
+              <div class="button-row">
+                <a href="#profiles" class="btn secondary">Edit profile</a>
+                <a href="#filters" class="btn secondary">Manage filters</a>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Defence in depth</h3>
+              <ol class="steps">
+                <li>
+                  <strong>Zero-latency CSS.</strong>
+                  <span>Fixed chrome like Reels and Explore links hide at document start.</span>
+                </li>
+                <li>
+                  <strong>JSON rewriting.</strong>
+                  <span>Allowlisted feed responses are filtered in the page's MAIN world before React renders.</span>
+                </li>
+                <li>
+                  <strong>DOM fallback.</strong>
+                  <span>A debounced observer catches leftovers using stable, locale-independent anchors.</span>
+                </li>
+                <li>
+                  <strong>Fail open.</strong>
+                  <span>Malformed payloads, upstream errors, and the pause switch always pass content through untouched.</span>
+                </li>
+              </ol>
+            </div>
+          </section>
+
+          <section id="profiles" class="page-section">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Profiles</p>
+                <h2>One setup per context</h2>
+                <p class="muted">
+                  Layer stricter rules over a base profile with inheritance, or keep each profile
+                  fully independent.
+                </p>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>Your profiles</h3>
+                <span class="badge subtle" id="profile-count"></span>
+              </div>
+              <div class="profile-grid" id="profile-cards"></div>
+            </div>
+
+            <div class="card">
+              <h3>Active profile settings</h3>
+              <p class="muted" id="editor-profile-name"></p>
+              <form id="rename-form" class="field">
+                <label for="edit-profile-name">Profile name</label>
+                <div class="input-row">
+                  <input
+                    id="edit-profile-name"
+                    type="text"
+                    maxlength="40"
+                    autocomplete="off"
+                    required
+                  />
+                  <button type="submit" class="btn secondary">Rename</button>
+                </div>
+              </form>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="edit-profile-parent">Inherits from</label>
+                  <select id="edit-profile-parent"></select>
+                </div>
+                <div class="field">
+                  <label for="edit-preset">Mode preset</label>
+                  <select id="edit-preset"></select>
+                </div>
+              </div>
+              <label class="toggle-line">
+                <span>
+                  <strong>Following only</strong>
+                  <small>Hide items explicitly marked as not followed; unknown follow state is kept.</small>
+                </span>
+                <input type="checkbox" class="switch" id="edit-following" />
+              </label>
+              <div class="field">
+                <span class="field-label">Hide distractions</span>
+                <div class="flags-grid" id="edit-hide-flags"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Create a profile</h3>
+              <form id="add-profile-form">
+                <div class="form-grid three">
+                  <div class="field">
+                    <label for="new-profile-name">Name</label>
+                    <input
+                      id="new-profile-name"
+                      type="text"
+                      maxlength="40"
+                      placeholder="e.g. Weekend"
+                      autocomplete="off"
+                      required
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="new-profile-preset">Starting preset</label>
+                    <select id="new-profile-preset"></select>
+                  </div>
+                  <div class="field">
+                    <label for="new-profile-parent">Inherits from</label>
+                    <select id="new-profile-parent"></select>
+                  </div>
+                </div>
+                <div class="button-row">
+                  <button type="submit" class="btn primary">
+                    <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+                    Add profile
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section id="filters" class="page-section">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Filters &amp; lists</p>
+                <h2>Fine-tune what gets through</h2>
+                <p class="muted">
+                  Rules below apply to the active profile. Inherited entries from a parent
+                  profile are applied automatically and shown separately.
+                </p>
+              </div>
+              <span class="badge" id="active-profile-label"></span>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Keyword rules</h3>
+                  <p class="muted">
+                    Match captions, hashtags, and alt text. Invalid regex rules fail open.
+                  </p>
+                </div>
+                <span class="badge subtle" id="keyword-count"></span>
+              </div>
+              <form id="keyword-form" class="rule-form">
+                <div class="input-row">
+                  <input
+                    id="keyword-text"
+                    type="text"
+                    placeholder="e.g. crypto, giveaway, #spoiler"
+                    autocomplete="off"
+                    required
+                  />
+                  <select id="keyword-mode" aria-label="Keyword matching mode">
+                    <option value="contains">Contains</option>
+                    <option value="word">Whole word</option>
+                    <option value="regex">Regex</option>
+                  </select>
+                  <button type="submit" class="btn primary">
+                    <span class="btn-icon" data-icon="plus" aria-hidden="true"></span>
+                    Add rule
+                  </button>
+                </div>
+                <div class="scope-row" id="keyword-scopes">
+                  <span>Match in</span>
+                  <label><input type="checkbox" name="keyword-scope" value="caption" checked /> Caption</label>
+                  <label><input type="checkbox" name="keyword-scope" value="hashtag" checked /> Hashtag</label>
+                  <label><input type="checkbox" name="keyword-scope" value="alt" checked /> Alt text</label>
+                </div>
+              </form>
+              <ul class="rule-list" id="keyword-list"></ul>
+              <div class="inherited-box" id="inherited-keywords" hidden></div>
+            </div>
+
+            <div class="grid-two">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Blocked accounts</h3>
+                    <p class="muted">
+                      Matched by username and by learned numeric ID so renames stay blocked.
+                    </p>
+                  </div>
+                  <span class="badge subtle" id="blocked-count"></span>
+                </div>
+                <form id="blocked-form" class="input-row">
+                  <input
+                    id="blocked-username"
+                    type="text"
+                    placeholder="@username"
+                    autocomplete="off"
+                    required
+                  />
+                  <button type="submit" class="btn primary">
+                    <span class="btn-icon" data-icon="userBlock" aria-hidden="true"></span>
+                    Block
+                  </button>
+                </form>
+                <ul class="rule-list" id="blocked-list"></ul>
+                <div class="inherited-box" id="inherited-blocked" hidden></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h3>Whitelist</h3>
+                    <p class="muted">
+                      When enabled, only approved accounts are shown. Whitelist always wins
+                      over blocks, hide flags, and keywords.
+                    </p>
+                  </div>
+                </div>
+                <label class="toggle-line compact">
+                  <span>
+                    <strong>Whitelist only</strong>
+                    <small id="whitelist-note">Currently off</small>
+                  </span>
+                  <input type="checkbox" class="switch" id="whitelist-enabled" />
+                </label>
+                <form id="whitelist-form" class="input-row">
+                  <input
+                    id="whitelist-username"
+                    type="text"
+                    placeholder="@friend"
+                    autocomplete="off"
+                    required
+                  />
+                  <button type="submit" class="btn primary">
+                    <span class="btn-icon" data-icon="userCheck" aria-hidden="true"></span>
+                    Allow
+                  </button>
+                </form>
+                <ul class="rule-list" id="whitelist-list"></ul>
+                <div class="inherited-box" id="inherited-whitelist" hidden></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="data" class="page-section">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">Data &amp; debug</p>
+                <h2>Own your settings</h2>
+                <p class="muted">
+                  Export a versioned JSON backup, restore it on another browser, or inspect
+                  local state. Nothing leaves this device.
+                </p>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Backup &amp; restore</h3>
+              <div class="button-row wrap">
+                <button type="button" id="export-btn" class="btn primary">
+                  <span class="btn-icon" data-icon="download" aria-hidden="true"></span>
+                  Export settings
+                </button>
+                <button type="button" id="import-btn" class="btn secondary">
+                  <span class="btn-icon" data-icon="upload" aria-hidden="true"></span>
+                  Import settings
+                </button>
+                <input id="import-file" type="file" accept="application/json,.json" hidden />
+                <button type="button" id="reset-data-btn" class="btn danger">
+                  <span class="btn-icon" data-icon="reset" aria-hidden="true"></span>
+                  Reset to defaults
+                </button>
+              </div>
+              <p class="hint">
+                Export includes profiles, rules, the passive username → ID map, and the daily
+                counter. Imported files are validated and sanitized before use.
+              </p>
+            </div>
+
+            <div class="card">
+              <details id="debug-details">
+                <summary>
+                  <span>
+                    <strong>Local debug details</strong>
+                    <small>Sanitized state snapshot and diagnostics for troubleshooting</small>
+                  </span>
+                </summary>
+                <div class="debug-grid" id="debug-summary"></div>
+                <div class="debug-note">
+                  Per-response diagnostics (items seen, items hidden, unknown shapes, latency)
+                  are logged locally to the Instagram tab console under
+                  <code>[FocusFeed]</code>. Zero network requests are made.
+                </div>
+                <pre id="debug-pre" class="debug-pre"></pre>
+              </details>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
