@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>FocusFeed</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
@@ -10,19 +11,18 @@
     <main class="popup">
       <header class="header">
         <div class="brand">
-          <span class="dot" id="status-dot" aria-hidden="true"></span>
-          <div>
+          <img class="brand-icon" src="/icon/48.png" alt="" width="34" height="34" />
+          <div class="brand-text">
             <h1>FocusFeed</h1>
-            <p class="subtitle" id="status-text">100% local · Active</p>
+            <p class="subtitle">
+              <span class="dot" id="status-dot" aria-hidden="true"></span>
+              <span id="status-text">Loading…</span>
+            </p>
           </div>
         </div>
-        <button
-          type="button"
-          id="kill-switch"
-          class="pill-btn"
-          aria-pressed="false"
-        >
-          Pause
+        <button type="button" id="kill-switch" class="pill-btn" aria-pressed="false">
+          <span class="pill-icon" id="kill-icon" aria-hidden="true"></span>
+          <span id="kill-label">Pause</span>
         </button>
       </header>
 
@@ -31,29 +31,53 @@
           <h2 id="profile-heading">Profile</h2>
           <span class="badge" id="inherits-badge" hidden></span>
         </div>
-        <div class="segmented" id="profile-list" role="radiogroup" aria-label="Active profile"></div>
+        <div
+          class="segmented"
+          id="profile-list"
+          role="radiogroup"
+          aria-label="Active profile"
+        ></div>
       </section>
 
       <section class="section" aria-labelledby="preset-heading">
-        <h2 id="preset-heading">Mode preset</h2>
-        <select id="preset-select" class="select" aria-label="Mode preset">
-          <option value="messages_only">Messages only</option>
-          <option value="following_stories">Following &amp; Stories</option>
-          <option value="focus_feed">Focus feed</option>
-          <option value="smart_filter">Custom / Smart</option>
-        </select>
+        <div class="section-row">
+          <h2 id="preset-heading">Mode preset</h2>
+          <span class="badge subtle" id="following-badge" hidden>Following only</span>
+        </div>
+        <div class="select-wrap">
+          <select id="preset-select" class="select" aria-label="Mode preset">
+            <option value="messages_only">Messages only</option>
+            <option value="following_stories">Following &amp; Stories</option>
+            <option value="focus_feed">Focus feed</option>
+            <option value="smart_filter">Custom / Smart</option>
+          </select>
+        </div>
         <p class="hint" id="preset-desc"></p>
       </section>
 
       <section class="section" aria-labelledby="toggles-heading">
-        <h2 id="toggles-heading">Hide distractions</h2>
+        <div class="section-row">
+          <h2 id="toggles-heading">Hide distractions</h2>
+          <span class="badge subtle" id="toggle-count"></span>
+        </div>
         <div class="toggles" id="toggles-list"></div>
       </section>
 
       <footer class="footer">
-        <span id="hidden-counter">0 hidden today</span>
-        <button type="button" id="reset-btn" class="link-btn">Reset</button>
+        <span class="stat">
+          <span class="stat-icon" id="footer-icon" aria-hidden="true"></span>
+          <span id="hidden-counter">0 hidden today</span>
+        </span>
+        <div class="footer-actions">
+          <button type="button" id="open-options" class="footer-btn">
+            <span class="btn-icon" id="settings-icon" aria-hidden="true"></span>
+            Settings
+          </button>
+          <button type="button" id="reset-btn" class="footer-btn danger">Reset</button>
+        </div>
       </footer>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>
