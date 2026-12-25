@@ -26,9 +26,10 @@ A local-first browser extension plan and architecture for giving Instagram Web g
 
 ## Status
 
-Currently in **Phase 2 (Interception Skeleton)**.
+Currently in **Phase 3 (Pure Engine)**.
 - **Phase 1 (CSS/DOM MVP) done:** WXT scaffold, versioned storage + migrations, profiles with inheritance, mode presets, popup controls, zero-latency CSS hiding, debounced DOM fallback.
-- **Phase 2 (in progress) done so far:** MAIN-world `fetch`/XHR interceptor skeleton (allowlisted endpoints only, single clone read, fail-open, never delays the page), embedded `<script type="application/json">` bootstrap scanner, pure JSON probe (`src/engine/probe.ts`), randomized `CustomEvent` bridge between MAIN and ISOLATED worlds, and local debug logging of parsed items. Filtering/rewriting of JSON responses starts in Phase 3.
+- **Phase 2 (Interception Skeleton) done:** MAIN-world `fetch`/XHR interceptor skeleton (allowlisted endpoints only, single clone read, fail-open, never delays the page), embedded `<script type="application/json">` bootstrap scanner, pure JSON probe (`src/engine/probe.ts`), randomized `CustomEvent` bridge between MAIN and ISOLATED worlds, and local debug logging of parsed items.
+- **Phase 3 (Pure JSON Engine) done:** pure `src/engine/` modules: `walk.ts` (iterative walk with cycle/depth limits, copy-on-write splicing that preserves Relay `edges` and pagination metadata), `detect.ts` (shape probes for story, ad, reel, carousel, suggested, post), `normalize.ts` (NFKC, hashtag splitting, emoji stripping, repeated-letter collapsing, mentions), `rules.ts` (precedence: whitelist > block > hard hides > following-only > keywords > AI), and `engine.ts` (`filterJson` / `filterJsonText`). Vitest tests cover fixtures/sample-feed.json, emptied pages, block-by-`pk`, and fail-open behavior. Wiring the engine into the interceptor (live JSON rewriting) is the next step.
 
 ## Planned layout
 
