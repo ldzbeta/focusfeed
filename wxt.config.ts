@@ -12,7 +12,8 @@ export default defineConfig({
     browser_specific_settings: {
       gecko: {
         id: 'focusfeed@ldzbeta.github.io',
-        strict_min_version: '115.0',
+        // MAIN-world content scripts need Firefox 128+ (Chrome/Firefox MV3).
+        strict_min_version: '128.0',
       },
     },
   },

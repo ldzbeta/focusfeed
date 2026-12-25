@@ -26,7 +26,9 @@ A local-first browser extension plan and architecture for giving Instagram Web g
 
 ## Status
 
-Currently in **Phase 0 (Recon & Design)**. The repository provides the hardened plan, research synthesis, testing/evaluation blueprint, and scaffolded directory layout ready for implementation.
+Currently in **Phase 2 (Interception Skeleton)**.
+- **Phase 1 (CSS/DOM MVP) done:** WXT scaffold, versioned storage + migrations, profiles with inheritance, mode presets, popup controls, zero-latency CSS hiding, debounced DOM fallback.
+- **Phase 2 (in progress) done so far:** MAIN-world `fetch`/XHR interceptor skeleton (allowlisted endpoints only, single clone read, fail-open, never delays the page), embedded `<script type="application/json">` bootstrap scanner, pure JSON probe (`src/engine/probe.ts`), randomized `CustomEvent` bridge between MAIN and ISOLATED worlds, and local debug logging of parsed items. Filtering/rewriting of JSON responses starts in Phase 3.
 
 ## Planned layout
 
