@@ -10,37 +10,37 @@ export const HIDE_FLAG_META: {
   {
     key: 'reels',
     title: 'Reels',
-    desc: 'Nav link, profile tab & inline Reels',
+    desc: 'Nav, tabs & feed Reels',
     icon: 'reels',
   },
   {
     key: 'dmReels',
     title: 'DM Reel previews',
-    desc: 'Blur shared Reels in chats (hover to reveal)',
+    desc: 'Blur shared Reels in chats',
     icon: 'message',
   },
   {
     key: 'explore',
     title: 'Explore',
-    desc: 'Hide nav link & redirect /explore/',
+    desc: 'Nav entry & route redirect',
     icon: 'explore',
   },
   {
     key: 'suggested',
     title: 'Suggested posts',
-    desc: 'Filter suggested items from JSON feeds',
+    desc: 'Filter suggested feed items',
     icon: 'sparkles',
   },
   {
     key: 'sponsored',
     title: 'Sponsored / ads',
-    desc: 'Remove ads & sponsored posts before render',
+    desc: 'Remove ads before render',
     icon: 'megaphone',
   },
   {
     key: 'stories',
     title: 'Stories tray',
-    desc: 'Hide top Stories bar on home feed',
+    desc: 'Hide home Stories bar',
     icon: 'stories',
   },
 ];

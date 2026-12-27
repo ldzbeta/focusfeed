@@ -16,8 +16,10 @@ export const SELECTORS = {
   article: 'article',
   /** Reel media link inside feed cards or DM threads. */
   reelLink: 'a[href^="/reel/"], a[href*="/reel/"]',
-  /** Story tray region (typically a horizontal list inside <main>). */
-  storiesTray: 'main [role="menu"], main [role="list"]',
+  /** Story tray region on the home feed (stable data-pagelet anchor). */
+  storiesTray: '[data-pagelet="story_tray"]',
+  /** Home / logo links (hidden in Messages-only mode). */
+  homeLinks: 'a[href="/"]',
   /** Main feed container (used in Messages-only mode). */
   main: 'main',
 } as const;

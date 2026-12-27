@@ -8,10 +8,12 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="popup">
+    <main class="popup" id="popup">
       <header class="header">
         <div class="brand">
-          <img class="brand-icon" src="/icon/48.png" alt="" width="34" height="34" />
+          <span class="brand-mark" aria-hidden="true">
+            <img class="brand-icon" src="/icon/48.png" alt="" width="32" height="32" />
+          </span>
           <div class="brand-text">
             <h1>FocusFeed</h1>
             <p class="subtitle">
@@ -26,37 +28,42 @@
         </button>
       </header>
 
-      <section class="section" aria-labelledby="profile-heading">
-        <div class="section-row">
-          <h2 id="profile-heading">Profile</h2>
-          <span class="badge" id="inherits-badge" hidden></span>
+      <section class="deck" aria-label="Profile and mode">
+        <div class="deck-block" aria-labelledby="profile-heading">
+          <div class="section-row">
+            <h2 id="profile-heading">Profile</h2>
+            <span class="badge" id="inherits-badge" hidden></span>
+          </div>
+          <div
+            class="segmented"
+            id="profile-list"
+            role="radiogroup"
+            aria-label="Active profile"
+          ></div>
         </div>
-        <div
-          class="segmented"
-          id="profile-list"
-          role="radiogroup"
-          aria-label="Active profile"
-        ></div>
+
+        <div class="deck-divider" aria-hidden="true"></div>
+
+        <div class="deck-block" aria-labelledby="preset-heading">
+          <div class="section-row">
+            <h2 id="preset-heading">Mode</h2>
+            <span class="badge subtle" id="following-badge" hidden>Following only</span>
+          </div>
+          <div class="select-wrap">
+            <select id="preset-select" class="select" aria-label="Mode preset">
+              <option value="messages_only">Messages only</option>
+              <option value="following_stories">Following &amp; Stories</option>
+              <option value="focus_feed">Focus feed</option>
+              <option value="smart_filter">Custom / Smart</option>
+            </select>
+            <span class="select-chevron" aria-hidden="true"></span>
+          </div>
+          <p class="hint" id="preset-desc"></p>
+        </div>
       </section>
 
-      <section class="section" aria-labelledby="preset-heading">
-        <div class="section-row">
-          <h2 id="preset-heading">Mode preset</h2>
-          <span class="badge subtle" id="following-badge" hidden>Following only</span>
-        </div>
-        <div class="select-wrap">
-          <select id="preset-select" class="select" aria-label="Mode preset">
-            <option value="messages_only">Messages only</option>
-            <option value="following_stories">Following &amp; Stories</option>
-            <option value="focus_feed">Focus feed</option>
-            <option value="smart_filter">Custom / Smart</option>
-          </select>
-        </div>
-        <p class="hint" id="preset-desc"></p>
-      </section>
-
-      <section class="section" aria-labelledby="toggles-heading">
-        <div class="section-row">
+      <section class="toggles-section" aria-labelledby="toggles-heading">
+        <div class="section-row toggles-head">
           <h2 id="toggles-heading">Hide distractions</h2>
           <span class="badge subtle" id="toggle-count"></span>
         </div>

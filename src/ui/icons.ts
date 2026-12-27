@@ -3,7 +3,7 @@
  * Static markup only — never interpolate user-provided strings here.
  */
 export const ICON_PATHS = {
-  logo: `<rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="url(#ff-logo-grad)" stroke="none"/><path d="M8 7.5h8M8 12h6M8 16.5h3.5" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><circle cx="17" cy="16.5" r="2.1" fill="#fff"/>`,
+  logo: `<rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#0e6b55" stroke="none"/><path d="M8 7.5h8M8 12h6M8 16.5h3.5" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/><circle cx="17" cy="16.5" r="2.1" fill="#efb75a"/>`,
   reels: `<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 4l2.5 5M14 4l2.5 5"/><path d="m11.5 12.5 4 2.2-4 2.2z" fill="currentColor" stroke="none"/>`,
   message: `<path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3.5 21l1.4-5A8.5 8.5 0 1 1 21 12Z"/><path d="M8.5 10.5h7M8.5 14h4.5"/>`,
   explore: `<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>`,

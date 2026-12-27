@@ -46,3 +46,13 @@ html:not([data-ff-disabled="true"])[data-ff-hide-dm-reels="true"] [data-ff-dm-re
 html:not([data-ff-disabled="true"])[data-ff-mode="messages_only"] main article[data-ff-hidden="true"] {
   display: none !important;
 }
+
+/* Messages-only mode: Home / logo links are dead ends (they redirect to inbox) */
+html:not([data-ff-disabled="true"])[data-ff-mode="messages_only"] a[href="/"] {
+  display: none !important;
+}
+
+/* Hide the Stories tray (stable data-pagelet wrapper) */
+html:not([data-ff-disabled="true"])[data-ff-hide-stories="true"] [data-pagelet="story_tray"] {
+  display: none !important;
+}

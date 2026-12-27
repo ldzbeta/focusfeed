@@ -9,6 +9,7 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 
+const popupEl = $('popup');
 const statusDot = $('status-dot');
 const statusText = $('status-text');
 const killSwitchBtn = $<HTMLButtonElement>('kill-switch');
@@ -61,15 +62,19 @@ function render(state: StateSnapshot): void {
   const { store, effectiveProfile } = state;
   const paused = store.killSwitch;
 
+  popupEl.classList.toggle('is-paused', paused);
   statusDot.classList.toggle('paused', paused);
   statusText.textContent = paused ? 'Paused · filtering off' : '100% local · Active';
   killLabel.textContent = paused ? 'Resume' : 'Pause';
   killIcon.innerHTML = iconSvg(paused ? 'play' : 'pause');
   killSwitchBtn.setAttribute('aria-pressed', String(paused));
 
-  // Profiles segmented control
+  // Profiles segmented control (sliding thumb driven by CSS custom properties)
+  const hadProfileFocus = profileList.contains(document.activeElement);
   profileList.replaceChildren();
-  for (const profile of store.profiles) {
+  profileList.style.setProperty('--seg-count', String(Math.max(store.profiles.length, 1)));
+  let selectedIndex = 0;
+  store.profiles.forEach((profile, index) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'seg-btn';
@@ -79,6 +84,9 @@ function render(state: StateSnapshot): void {
     btn.tabIndex = selected ? 0 : -1;
     btn.textContent = profile.name;
     btn.title = profile.name;
+    if (selected) {
+      selectedIndex = index;
+    }
     btn.addEventListener('click', () => {
       void send({ type: 'FF_SET_ACTIVE_PROFILE', profileId: profile.id });
     });
@@ -88,10 +96,13 @@ function render(state: StateSnapshot): void {
       const buttons = Array.from(profileList.querySelectorAll<HTMLButtonElement>('.seg-btn'));
       const index = buttons.indexOf(btn);
       const next = buttons[(index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length];
-      next?.focus();
       next?.click();
     });
     profileList.appendChild(btn);
+  });
+  profileList.style.setProperty('--seg-index', String(selectedIndex));
+  if (hadProfileFocus) {
+    profileList.querySelector<HTMLButtonElement>('.seg-btn[aria-checked="true"]')?.focus();
   }
 
   // Inheritance indicator
@@ -113,9 +124,11 @@ function render(state: StateSnapshot): void {
   togglesList.replaceChildren();
   let enabledCount = 0;
   for (const item of TOGGLE_META) {
-    if (effectiveProfile.hide[item.key]) enabledCount += 1;
+    const enabled = effectiveProfile.hide[item.key];
+    if (enabled) enabledCount += 1;
     const label = document.createElement('label');
-    label.className = paused ? 'toggle-row disabled' : 'toggle-row';
+    label.className = `toggle-row${enabled ? ' on' : ''}${paused ? ' disabled' : ''}`;
+    label.dataset.flag = item.key;
 
     const main = document.createElement('span');
     main.className = 'toggle-main';
@@ -157,6 +170,7 @@ function render(state: StateSnapshot): void {
     togglesList.appendChild(label);
   }
   toggleCount.textContent = `${enabledCount} of ${TOGGLE_META.length} on`;
+  popupEl.style.setProperty('--ff-progress', String((enabledCount / TOGGLE_META.length) * 100));
 
   const count = store.stats.hiddenToday;
   hiddenCounter.textContent = `${count} hidden today`;

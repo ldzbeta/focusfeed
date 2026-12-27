@@ -28,4 +28,9 @@ describe('selectors & route helpers', () => {
       expect(selector).not.toMatch(/aria-label\s*=/i);
     }
   });
+
+  it('uses stable structural anchors for the Stories tray and Home links', () => {
+    expect(SELECTORS.storiesTray).toContain('data-pagelet="story_tray"');
+    expect(SELECTORS.homeLinks).toBe('a[href="/"]');
+  });
 });

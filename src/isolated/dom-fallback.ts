@@ -110,7 +110,7 @@ function scanDom(): void {
   }
 
   // Hide stories tray when requested (structural only — avoids English label checks).
-  if (hide.stories && path === '/') {
+  if (hide.stories) {
     document.querySelectorAll(SELECTORS.storiesTray).forEach((tray) => {
       if (tray.closest('article')) return;
       if (hideElement(tray, 'stories_tray')) newlyHidden += 1;
